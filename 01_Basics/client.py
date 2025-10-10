@@ -1,20 +1,28 @@
 import socket
 import threading
 import json
+import sys
 
-HOST = '127.0.0.1'
+HOST = "127.0.0.1"
 PORT = 5000
 
 
-def receive_messages(sock):
+def receive_messages(sock, name):
+    """Thread for receiving messages"""
     while True:
         try:
             data = sock.recv(1024)
             if not data:
+                print("\n[INFO] Connection closed by server.")
                 break
-            print("\n" + data.decode())
-        except:
-            print("[ERROR] Connection lost.")
+            # Display message and redisplay prompt
+            print(f"\n{data.decode()}")
+            print(f"[{name}] > ", end="", flush=True)
+        except socket.error as e:
+            print(f"\n[ERROR] Connection lost: {e}")
+            break
+        except Exception as e:
+            print(f"\n[ERROR] {e}")
             break
 
 
@@ -24,35 +32,73 @@ def main():
         print("Name cannot be empty.")
         return
 
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.connect((HOST, PORT))
-    s.sendall(name.encode())  # send name first
+    # Establish connection
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.connect((HOST, PORT))
+        s.sendall(name.encode())
+    except socket.error as e:
+        print(f"[ERROR] Could not connect to server: {e}")
+        return
 
-    # Thread for receiving messages
-    threading.Thread(target=receive_messages, args=(s,), daemon=True).start()
+    # Start thread for receiving messages
+    recv_thread = threading.Thread(target=receive_messages, args=(s, name), daemon=True)
+    recv_thread.start()
 
-    print("\nYou can now send messages!")
-    print("Type 'quit' at any time to exit.\n")
+    print("\n=== Chat Commands ===")
+    print("Type 'quit' or 'exit' to leave\n")
+    print("Send a message with /list to the SERVER to get a list of all users")
 
-    while True:
-        target = input("Enter recipient (ALL for everyone): ").strip()
-        if target.lower() == "quit":
-            break
-        if not target:
-            target = "ALL"  # default broadcast
+    try:
+        while True:
+            # Display input line with name
+            print("Enter the target name! ")
+            user_input = input(f"[{name}] > ").strip()
 
-        text = input("Enter your message: ").strip()
-        if text.lower() == "quit":
-            break
-        if not text:
-            print("Cannot send empty message.")
-            continue
+            if user_input.lower() in ["quit", "exit"]:
+                print("[INFO] Disconnecting...")
+                break
 
-        # Build JSON message
-        message = json.dumps({"from": name, "to": target, "msg": text})
-        s.sendall(message.encode())
+            if not user_input:
+                continue
 
-    s.close()
+            if user_input.startswith("/"):
+                if user_input.lower() == "/list":
+                    # Request user list from server
+                    message = json.dumps({"from": name, "to": "SERVER", "msg": "/list"})
+                    s.sendall(message.encode())
+                    continue
+                else:
+                    print(f"[ERROR] Unknown command: {user_input}")
+                    continue
+
+            # Parse input: @username message or broadcast
+            if user_input.startswith("@"):
+                # Private message
+                target = user_input[1:]
+                if not target:
+                    print("[ERROR] Target cannot be empty")
+                    continue
+            else:
+                # Broadcast
+                target = "ALL"
+
+            text = input(f"[{name}] Message: ").strip()
+            if not text:
+                print("[ERROR] Message cannot be empty")
+                continue
+
+            # Send message as JSON
+            message = json.dumps({"from": name, "to": target, "msg": text})
+            s.sendall(message.encode())
+
+    except KeyboardInterrupt:
+        print("\n[INFO] Interrupted by user.")
+    except Exception as e:
+        print(f"[ERROR] {e}")
+    finally:
+        s.close()
+        print("[INFO] Disconnected.")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ import socket
 import threading
 import json
 
-HOST = '127.0.0.1'
+HOST = "127.0.0.1"
 PORT = 5000
 
 clients = {}  # {name: socket}
@@ -21,6 +21,15 @@ def handle_client(conn, addr):
                 break
 
             message = json.loads(data.decode())  # Decode JSON message
+
+            if message["to"] == "SERVER":
+                if message["msg"] == "list":
+                    # Send list of online users
+                    user_list = ", ".join(clients.keys())
+                    response = f"[Server] Online users: {user_list}"
+                    conn.sendall(response.encode())
+                continue
+
             target = message["to"]
             msg_text = f"{message['from']}: {message['msg']}"
 
@@ -52,8 +61,9 @@ def start():
     try:
         while True:
             conn, addr = server.accept()
-            print(f"[NEW CONNECTION] {addr} connected.")
-            thread = threading.Thread(target=handle_client, args=(conn, addr), daemon=True)
+            thread = threading.Thread(
+                target=handle_client, args=(conn, addr), daemon=True
+            )
             thread.start()
             print(f"[ACTIVE CONNECTIONS] {threading.active_count() - 1}")
     except KeyboardInterrupt:

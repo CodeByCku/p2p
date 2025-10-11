@@ -47,7 +47,7 @@ def main():
 
     print("\n=== Chat Commands ===")
     print("Type 'quit' or 'exit' to leave\n")
-    print("Send a message with /list to the SERVER to get a list of all users")
+    print("Send a message with /list to SERVER to get the list of all active users")
 
     try:
         while True:
@@ -62,10 +62,11 @@ def main():
             if not user_input:
                 continue
 
-            if user_input.startswith("/"):
-                if user_input.lower() == "/list":
-                    # Request user list from server
-                    message = json.dumps({"from": name, "to": "SERVER", "msg": "/list"})
+            if user_input == "SERVER":  
+                # Request user list from server
+                if user_input:
+                    option = input(f"Enter /list for getting all active users on the {user_input}:  ")
+                    message = json.dumps({"from": name, "to": "SERVER", "msg": option})
                     s.sendall(message.encode())
                     continue
                 else:

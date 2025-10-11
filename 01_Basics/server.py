@@ -23,7 +23,7 @@ def handle_client(conn, addr):
             message = json.loads(data.decode())  # Decode JSON message
 
             if message["to"] == "SERVER":
-                if message["msg"] == "list":
+                if message["msg"] == "/list":
                     # Send list of online users
                     user_list = ", ".join(clients.keys())
                     response = f"[Server] Online users: {user_list}"

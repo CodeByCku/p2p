@@ -1,9 +1,23 @@
 import socket
 import threading
 import json
+import datetime
+from config.schema import Config
+from pathlib import Path
+from omegaconf import OmegaConf
 
-HOST = "127.0.0.1"
-PORT = 5000
+CONFIG_FOLDER = "config"
+CONFIG_FILE = "config.yaml"
+
+CONF_ROOT = Path(__file__).parent
+CONFIG_PATH = CONF_ROOT / CONFIG_FOLDER / CONFIG_FILE
+
+config_omega = OmegaConf.load(CONFIG_PATH)
+config_container = OmegaConf.to_container(config_omega, resolve=True)
+config = Config.model_validate(config_container)
+
+HOST = config.server.host
+PORT = config.server.port
 
 clients = {}  # {name: socket}
 
@@ -31,7 +45,8 @@ def handle_client(conn, addr):
                 continue
 
             target = message["to"]
-            msg_text = f"{message['from']}: {message['msg']}"
+            timestamp = datetime.datetime.now().strftime("%H:%M:%S")
+            msg_text = f"[{timestamp}] {message['from']}: {message['msg']}"
 
             if target == "ALL":
                 # Send to everyone except sender

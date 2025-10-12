@@ -1,10 +1,26 @@
 import socket
 import threading
 import json
-import sys
+from config.schema import Config
+from pathlib import Path
+from omegaconf import OmegaConf
 
-HOST = "127.0.0.1"
-PORT = 5000
+CONFIG_FOLDER = "config"
+CONFIG_FILE = "config.yaml"
+
+CONF_ROOT = Path(__file__).parent
+CONFIG_PATH = CONF_ROOT / CONFIG_FOLDER / CONFIG_FILE
+
+config_omega = OmegaConf.load(CONFIG_PATH)
+config_container = OmegaConf.to_container(config_omega, resolve=True)
+config = Config.model_validate(config_container)
+
+HOST = config.server.host
+PORT = config.server.port
+MY_COLOR = config.colors.green
+OTHER_COLOR = config.colors.blue
+SERVER_COLOR = config.colors.yellow
+END = config.colors.end
 
 
 def receive_messages(sock, name):
@@ -44,7 +60,6 @@ def main():
     # Start thread for receiving messages
     recv_thread = threading.Thread(target=receive_messages, args=(s, name), daemon=True)
     recv_thread.start()
-
     print("\n=== Chat Commands ===")
     print("Type 'quit' or 'exit' to leave\n")
     print("Send a message with /list to SERVER to get the list of all active users")
@@ -62,10 +77,12 @@ def main():
             if not user_input:
                 continue
 
-            if user_input == "SERVER":  
+            if user_input == "SERVER":
                 # Request user list from server
                 if user_input:
-                    option = input(f"Enter /list for getting all active users on the {user_input}:  ")
+                    option = input(
+                        f"Enter /list for getting all active users on the {user_input}:  "
+                    )
                     message = json.dumps({"from": name, "to": "SERVER", "msg": option})
                     s.sendall(message.encode())
                     continue

@@ -1,0 +1,12 @@
+# config.yaml
+colors:
+  green: "\033[92m"
+  blue: "\033[94m"
+  yellow: "\033[93m"
+  gray: "\033[90m"
+  red: "\033[91m"
+  end: "\033[0m"
+
+server:
+  host: "127.0.0.1"
+  port: 5000
